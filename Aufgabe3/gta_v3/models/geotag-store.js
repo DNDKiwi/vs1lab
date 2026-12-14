@@ -5,6 +5,9 @@
  * Complete all TODOs in the code documentation.
  */
 
+const GeoTag = require('./geotag');
+const GeoTagExamples = require('./geotag-examples');
+
 /**
  * A class for in-memory-storage of geotags
  * 
@@ -25,7 +28,84 @@
  */
 class InMemoryGeoTagStore{
 
-    // TODO: ... your code here ...
+    // Private array, not accessible from outside the store.
+    #geotags = [];
+
+    // Default search radius in kilometers.
+    static DEFAULT_RADIUS_KM = 5;
+
+    /**
+     * Add a geotag to the store.
+     * @param {GeoTag} geotag
+     */
+    addGeoTag(geotag) {
+        this.#geotags.push(geotag);
+    }
+
+    /**
+     * Remove all geotags with the given name from the store.
+     * @param {string} name
+     */
+    removeGeoTag(name) {
+        this.#geotags = this.#geotags.filter((tag) => tag.name !== name);
+    }
+
+    /**
+     * Return all geotags within a radius around a location.
+     * @param {{latitude: number, longitude: number}} location
+     * @param {number} radius Radius in kilometers
+     * @returns {GeoTag[]}
+     */
+    getNearbyGeoTags(location, radius = InMemoryGeoTagStore.DEFAULT_RADIUS_KM) {
+        const lat = parseFloat(location.latitude);
+        const lon = parseFloat(location.longitude);
+        if (Number.isNaN(lat) || Number.isNaN(lon)) {
+            return [...this.#geotags];
+        }
+        return this.#geotags.filter((tag) =>
+            InMemoryGeoTagStore.#distance(lat, lon, tag.latitude, tag.longitude) <= radius);
+    }
+
+    /**
+     * Return all geotags within a radius around a location
+     * whose name or hashtag contains the keyword (case-insensitive).
+     * @param {{latitude: number, longitude: number}} location
+     * @param {string} keyword
+     * @param {number} radius Radius in kilometers
+     * @returns {GeoTag[]}
+     */
+    searchNearbyGeoTags(location, keyword, radius = InMemoryGeoTagStore.DEFAULT_RADIUS_KM) {
+        const nearby = this.getNearbyGeoTags(location, radius);
+        const term = (keyword || '').trim().toLowerCase();
+        if (term === '') {
+            return nearby;
+        }
+        return nearby.filter((tag) =>
+            tag.name.toLowerCase().includes(term) ||
+            (tag.hashtag || '').toLowerCase().includes(term));
+    }
+
+    /**
+     * Fill the store with the example geotags.
+     */
+    populate() {
+        for (const [name, latitude, longitude, hashtag] of GeoTagExamples.tagList) {
+            this.addGeoTag(new GeoTag(name, latitude, longitude, hashtag));
+        }
+    }
+
+    /**
+     * Distance between two coordinates in kilometers (haversine formula).
+     */
+    static #distance(lat1, lon1, lat2, lon2) {
+        const toRad = (deg) => deg * Math.PI / 180;
+        const earthRadiusKm = 6371;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+        return 2 * earthRadiusKm * Math.asin(Math.sqrt(a));
+    }
 
 }
 

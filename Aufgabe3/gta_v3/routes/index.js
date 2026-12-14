@@ -19,7 +19,6 @@ const router = express.Router();
  * 
  * TODO: implement the module in the file "../models/geotag.js"
  */
-// eslint-disable-next-line no-unused-vars
 const GeoTag = require('../models/geotag');
 
 /**
@@ -28,8 +27,11 @@ const GeoTag = require('../models/geotag');
  * 
  * TODO: implement the module in the file "../models/geotag-store.js"
  */
-// eslint-disable-next-line no-unused-vars
 const GeoTagStore = require('../models/geotag-store');
+
+// One shared in-memory store, filled with the example tags from geotag-examples.js
+const store = new GeoTagStore();
+store.populate();
 
 /**
  * Route '/' for HTTP 'GET' requests.
@@ -40,9 +42,8 @@ const GeoTagStore = require('../models/geotag-store');
  * As response, the ejs-template is rendered without geotag objects.
  */
 
-// TODO: extend the following route example if necessary
 router.get('/', (req, res) => {
-  res.render('index', { taglist: [] })
+  res.render('index', { taglist: [], latitude: '', longitude: '', searchterm: '' });
 });
 
 /**
@@ -60,7 +61,14 @@ router.get('/', (req, res) => {
  * by radius around a given location.
  */
 
-// TODO: ... your code here ...
+router.post('/tagging', (req, res) => {
+  const { name, latitude, longitude, hashtag } = req.body;
+  const geotag = new GeoTag(name, latitude, longitude, hashtag);
+  store.addGeoTag(geotag);
+
+  const taglist = store.getNearbyGeoTags(geotag);
+  res.render('index', { taglist, latitude, longitude, searchterm: '' });
+});
 
 /**
  * Route '/discovery' for HTTP 'POST' requests.
@@ -78,6 +86,14 @@ router.get('/', (req, res) => {
  * by radius and keyword.
  */
 
-// TODO: ... your code here ...
+router.post('/discovery', (req, res) => {
+  const { latitude, longitude, searchterm } = req.body;
+  const location = { latitude, longitude };
+
+  const taglist = searchterm
+    ? store.searchNearbyGeoTags(location, searchterm)
+    : store.getNearbyGeoTags(location);
+  res.render('index', { taglist, latitude, longitude, searchterm: searchterm || '' });
+});
 
 module.exports = router;

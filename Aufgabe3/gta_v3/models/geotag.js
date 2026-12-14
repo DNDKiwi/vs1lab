@@ -11,7 +11,19 @@
  */
 class GeoTag {
 
-    // TODO: ... your code here ...
+    /**
+     * Create a new GeoTag.
+     * @param {string} name Name of the location
+     * @param {number|string} latitude Latitude of the location
+     * @param {number|string} longitude Longitude of the location
+     * @param {string} hashtag Hashtag of the location (e.g. '#sight')
+     */
+    constructor(name, latitude, longitude, hashtag) {
+        this.name = name;
+        this.latitude = parseFloat(latitude);
+        this.longitude = parseFloat(longitude);
+        this.hashtag = hashtag;
+    }
     
 }
 
